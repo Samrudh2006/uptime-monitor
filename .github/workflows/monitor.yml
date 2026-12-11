@@ -2,8 +2,14 @@ name: uptime
 
 on:
   schedule:
-    # every 15 minutes, offset off the hour to dodge GitHub's busy minute
-    - cron: "7,22,37,52 * * * *"
+    # every 15 minutes
+    - cron: "*/15 * * * *"
+  push:
+    branches: [main]
+    # the bot's own status commits must not retrigger the job
+    paths-ignore:
+      - "status.json"
+      - "history.json"
   workflow_dispatch:
     inputs:
       self_test:
