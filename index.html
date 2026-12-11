@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project status</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#121821; --line:#1e2733; --text:#e6edf3; --muted:#8b98a5;
+    --up:#3fb950; --down:#f85149; --warn:#d29922;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  main{max-width:900px;margin:0 auto;padding:40px 20px 64px}
+  header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+  h1{font-size:20px;font-weight:600;margin:0;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:13px}
+  .banner{display:flex;align-items:center;gap:12px;padding:16px 18px;border-radius:12px;
+    border:1px solid var(--line);background:var(--panel);margin-bottom:28px}
+  .banner .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .banner strong{font-weight:600}
+  .grid{display:grid;gap:10px}
+  .card{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:14px 16px}
+  .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--muted)}
+  .dot.up{background:var(--up);box-shadow:0 0 0 3px rgba(63,185,80,.15)}
+  .dot.down{background:var(--down);box-shadow:0 0 0 3px rgba(248,81,73,.15)}
+  .name{font-weight:600}
+  .group{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+  .url{color:var(--muted);font-size:13px;text-decoration:none;word-break:break-all}
+  .url:hover{color:var(--text)}
+  .meta{margin-left:auto;display:flex;gap:16px;color:var(--muted);font-size:13px;
+    font-variant-numeric:tabular-nums;flex-wrap:wrap}
+  .meta b{color:var(--text);font-weight:500}
+  .detail{margin-top:8px;color:var(--down);font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-word}
+  .strip{display:flex;gap:2px;margin-top:12px;height:18px;align-items:stretch}
+  .strip span{flex:1;border-radius:2px;background:#1e2733;min-width:2px}
+  .strip span.ok{background:rgba(63,185,80,.55)}
+  .strip span.bad{background:var(--down)}
+  footer{margin-top:32px;color:var(--muted);font-size:12px;display:flex;gap:16px;flex-wrap:wrap}
+  a{color:inherit}
+  .badge{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .skeleton{color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Project status</h1>
+      <div class="sub">Automated check every 15 minutes. A failure opens an issue and emails it.</div>
+    </div>
+    <div class="sub" id="updated">loading…</div>
+  </header>
+
+  <div class="banner" id="banner">
+    <span class="dot"></span>
+    <div><strong id="overall">Checking…</strong><div class="sub" id="counts"></div></div>
+  </div>
+
+  <div class="grid" id="grid"><div class="card skeleton">Loading the latest check…</div></div>
+
+  <footer>
+    <span id="runlink"></span>
+    <a href="https://github.com/Samrudh2006/uptime-monitor/issues?q=is%3Aissue+label%3Auptime-alert">Open alerts</a>
+    <a href="https://github.com/Samrudh2006/uptime-monitor">Source</a>
+    <span>Refreshes every 60s</span>
+  </footer>
+</main>
+<script>
+const IST = {timeZone:'Asia/Kolkata', year:'numeric', month:'short', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false};
+function ist(iso){ try { return new Date(iso).toLocaleString('en-IN', IST) + ' IST'; } catch(e){ return iso; } }
+function el(tag, cls, text){ const n=document.createElement(tag); if(cls) n.className=cls; if(text!=null) n.textContent=text; return n; }
+
+async function load(){
+  let status, history = {runs:[]};
+  try {
+    const bust = '?t=' + Date.now();
+    status = await (await fetch('status.json' + bust, {cache:'no-store'})).json();
+    try { history = await (await fetch('history.json' + bust, {cache:'no-store'})).json(); } catch(e){}
+  } catch(e) {
+    document.getElementById('grid').innerHTML = '<div class="card">Could not load status.json yet. The first check may still be running.</div>';
+    return;
+  }
+  const targets = status.targets || [];
+  const down = targets.filter(t => !t.ok);
+  const banner = document.getElementById('banner');
+  const dot = banner.querySelector('.dot');
+  dot.className = 'dot ' + (down.length ? 'down' : 'up');
+  document.getElementById('overall').textContent =
+    down.length === 0 ? 'All systems operational' :
+    down.length === targets.length ? 'Everything is down' :
+    down.length + ' of ' + targets.length + ' checks failing';
+  document.getElementById('counts').textContent =
+    (targets.length - down.length) + ' up · ' + down.length + ' down · checked ' + ist(status.generated_at);
+  document.getElementById('updated').textContent = 'Last check ' + ist(status.generated_at);
+
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  for (const t of targets){
+    const card = el('div','card');
+    const row = el('div','row');
+    row.appendChild(el('span','dot ' + (t.ok ? 'up' : 'down')));
+    const title = el('div');
+    title.appendChild(el('div','group', t.group || ''));
+    const nameLine = el('div','name');
+    const link = el('a','url', t.name);
+    link.href = t.url; link.target = '_blank'; link.rel = 'noopener';
+    nameLine.appendChild(link);
+    title.appendChild(nameLine);
+    row.appendChild(title);
+    const meta = el('div','meta');
+    const code = el('span'); code.innerHTML = 'HTTP <b>' + (t.status == null ? '—' : t.status) + '</b>'; meta.appendChild(code);
+    const lat = el('span'); lat.innerHTML = '<b>' + (t.latency_ms != null ? t.latency_ms + ' ms' : '—') + '</b>'; meta.appendChild(lat);
+    const when = el('span', null, ist(t.checked_at)); meta.appendChild(when);
+    row.appendChild(meta);
+    card.appendChild(row);
+    if (!t.ok) card.appendChild(el('div','detail', t.detail || t.error || 'failed'));
+    if (t.consecutive > 1 && !t.ok) card.appendChild(el('div','detail','failing for ' + t.consecutive + ' runs'));
+    grid.appendChild(card);
+  }
+
+  const runs = (history.runs || []).slice(-96);
+  if (runs.length){
+    const strip = el('div','strip');
+    for (const r of runs){
+      const s = el('span', r.overall === 'operational' ? 'ok' : 'bad');
+      s.title = ist(r.t) + (r.down && r.down.length ? ' — down: ' + r.down.join(', ') : ' — all up');
+      strip.appendChild(s);
+    }
+    const wrap = el('div','card');
+    wrap.appendChild(el('div','sub','Last ' + runs.length + ' checks (oldest left, newest right)'));
+    wrap.appendChild(strip);
+    grid.appendChild(wrap);
+  }
+
+  const rl = document.getElementById('runlink');
+  if (status.run_url){ rl.innerHTML = ''; const a = el('a', null, 'Last run log'); a.href = status.run_url; rl.appendChild(a); }
+}
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>

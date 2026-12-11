@@ -1,0 +1,78 @@
+{
+  "_comment": "Every URL checked by check.py. Add an entry to monitor something new. expect_status defaults to [200]; expect_contains is a case-insensitive body check that catches a soft 404 (a site that answers 200 with an error page).",
+  "targets": [
+    {
+      "name": "omnirevive-web",
+      "group": "OmniRevive",
+      "url": "https://razorrevive-os.onrender.com/",
+      "expect_status": [200],
+      "expect_contains": ["OmniRevive-OS"],
+      "timeout_seconds": 60
+    },
+    {
+      "name": "omnirevive-health",
+      "group": "OmniRevive",
+      "url": "https://razorrevive-os.onrender.com/health",
+      "expect_status": [200],
+      "expect_contains": ["\"status\":\"healthy\""],
+      "timeout_seconds": 60
+    },
+    {
+      "name": "farm-intellect-web",
+      "group": "Farm Intellect",
+      "url": "https://farminggamma.vercel.app/",
+      "expect_status": [200],
+      "expect_contains": ["Farm Intellect"],
+      "timeout_seconds": 45
+    },
+    {
+      "name": "curecoders-web",
+      "group": "CureCoders",
+      "url": "https://cure-coders.vercel.app/",
+      "expect_status": [200],
+      "expect_contains": ["CureCoders"],
+      "timeout_seconds": 45
+    },
+    {
+      "name": "ayuswar-web",
+      "group": "AyuSwar AI",
+      "url": "https://ayuswar-ai.vercel.app/",
+      "expect_status": [200],
+      "expect_contains": ["AyuSwar"],
+      "timeout_seconds": 45
+    },
+    {
+      "name": "annavaram-web",
+      "group": "Annavaram",
+      "url": "https://samrudh2006.github.io/Annavaram-website/",
+      "expect_status": [200],
+      "expect_contains": ["Annavaram"],
+      "timeout_seconds": 45
+    },
+    {
+      "name": "brahma-web",
+      "group": "Brahma",
+      "url": "https://brahma-web.antideploy.com/",
+      "expect_status": [200],
+      "expect_contains": ["BRAHMA"],
+      "timeout_seconds": 45
+    },
+    {
+      "name": "brahma-api-health",
+      "group": "Brahma",
+      "url": "https://brahma-ai-hmcd.onrender.com/api/health",
+      "expect_status": [200],
+      "expect_contains": ["\"status\":\"ok\""],
+      "timeout_seconds": 60
+    },
+    {
+      "name": "brahma-api-secret-leak-guard",
+      "group": "Brahma",
+      "url": "https://brahma-ai-hmcd.onrender.com/api/whatsapp/status",
+      "expect_status": [200],
+      "expect_contains": ["verifyTokenConfigured"],
+      "expect_absent": ["\"verifyToken\":"],
+      "timeout_seconds": 60
+    }
+  ]
+}
