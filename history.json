@@ -288,6 +288,13 @@
         "brahma-api-health",
         "brahma-api-secret-leak-guard"
       ]
+    },
+    {
+      "t": "2026-12-22T21:57:33+00:00",
+      "overall": "degraded",
+      "down": [
+        "curecoders-web"
+      ]
     }
   ]
 }
