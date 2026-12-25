@@ -369,6 +369,13 @@
       "down": [
         "curecoders-web"
       ]
+    },
+    {
+      "t": "2026-12-25T14:17:37+00:00",
+      "overall": "degraded",
+      "down": [
+        "curecoders-web"
+      ]
     }
   ]
 }
