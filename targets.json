@@ -16,7 +16,7 @@
     {
       "name": "curecoders-web",
       "group": "CureCoders",
-      "url": "https://cure-coders.vercel.app/",
+      "url": "https://curecoders-ai.vercel.app/",
       "expect_status": [
         200
       ],
