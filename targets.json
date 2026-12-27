@@ -60,33 +60,6 @@
         "BRAHMA"
       ],
       "timeout_seconds": 45
-    },
-    {
-      "name": "brahma-api-health",
-      "group": "Brahma",
-      "url": "https://brahma-ai-hmcd.onrender.com/api/health",
-      "expect_status": [
-        200
-      ],
-      "expect_contains": [
-        "\"status\":\"ok\""
-      ],
-      "timeout_seconds": 60
-    },
-    {
-      "name": "brahma-api-secret-leak-guard",
-      "group": "Brahma",
-      "url": "https://brahma-ai-hmcd.onrender.com/api/whatsapp/status",
-      "expect_status": [
-        200
-      ],
-      "expect_contains": [
-        "verifyTokenConfigured"
-      ],
-      "expect_absent": [
-        "\"verifyToken\":"
-      ],
-      "timeout_seconds": 60
     }
   ]
 }

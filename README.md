@@ -3,10 +3,14 @@
 Free uptime checks for Samrudh's live projects, with a status page and an alert that
 actually reaches him.
 
-- **Checks:** GitHub Actions runs `check.py` every 15 minutes on a free runner. Nine
-  targets today (see `targets.json`): page loads plus the two Render health endpoints,
-  and one guard that alerts if the Brahma WhatsApp endpoint starts returning its
-  verify token again.
+- **Checks:** GitHub Actions runs `check.py` every 15 minutes on a free runner. Five
+  page loads today (see `targets.json`).
+- **Out until 1 January 2027:** the two Brahma API targets (`brahma-api-health`,
+  `brahma-api-secret-leak-guard`) were removed on 27 December 2026 because that
+  Render service is suspended until 1 January and answered 503 on every run. They go
+  back in when it resumes. Removing them is a decision, not a deletion: a run that is
+  red for a service that was deliberately switched off teaches everyone to ignore
+  the alerts. The `brahma-web` page check stays on.
 - **Status page:** GitHub Pages serves `index.html` from `main` at
   https://samrudh2006.github.io/uptime-monitor/ . It reads `status.json` and
   `history.json`, which the workflow commits after every run.
