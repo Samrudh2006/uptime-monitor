@@ -223,6 +223,7 @@ def main() -> int:
     runs.append({
         "t": status["generated_at"],
         "event": os.environ.get("GITHUB_EVENT_NAME", ""),
+        "self_test": SELF_TEST,
         "overall": overall,
         "down": [e["name"] for e in failing],
     })

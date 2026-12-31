@@ -38,6 +38,7 @@
   .strip span{flex:1;border-radius:2px;background:#1e2733;min-width:2px}
   .strip span.ok{background:rgba(63,185,80,.55)}
   .strip span.bad{background:var(--down)}
+  .strip span.selftest{background:#6e7681}
   footer{margin-top:32px;color:var(--muted);font-size:12px;display:flex;gap:16px;flex-wrap:wrap}
   a{color:inherit}
   .badge{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
@@ -147,15 +148,56 @@ async function load(){
 
   const runs = (history.runs || []).slice(-96);
   if (runs.length){
+    // A colour with no legend is not a measurement. Every mark says what it is,
+    // and the summary below names which target each red run was about, computed
+    // from the same record rather than written into the page.
     const strip = el('div','strip');
     for (const r of runs){
-      const s = el('span', r.overall === 'operational' ? 'ok' : 'bad');
-      s.title = ist(r.t) + (r.down && r.down.length ? ' — down: ' + r.down.join(', ') : ' — all up');
+      // Entries written before the record carried `self_test` are recognised by
+      // the injected target's name, which is the one name check.py invents.
+      const selfTest = r.self_test === true || (r.down || []).includes('self-test-dead-url');
+      const s = el('span', selfTest ? 'selftest' : (r.overall === 'operational' ? 'ok' : 'bad'));
+      s.title = ist(r.t) + (selfTest ? ' — self-test run (a dead target was injected on purpose)'
+        : (r.down && r.down.length ? ' — down: ' + r.down.join(', ') : ' — all targets answered'));
       strip.appendChild(s);
     }
     const wrap = el('div','card');
-    wrap.appendChild(el('div','sub','Last ' + runs.length + ' checks (oldest left, newest right)'));
+    wrap.appendChild(el('div','sub','Last ' + runs.length + ' checks, oldest left, newest right. '
+      + 'One mark per check, not per hour.'));
     wrap.appendChild(strip);
+    const legend = el('div','sub');
+    legend.id = 'legend';
+    legend.textContent = 'green: every target answered · red: at least one target down · grey: self-test run';
+    wrap.appendChild(legend);
+
+    const red = runs.filter(r => r.overall !== 'operational' && r.self_test !== true).length;
+    const SELFTEST = 'self-test-dead-url';
+    const byTarget = {};
+    let selfTestRuns = 0;
+    for (const r of runs){
+      if (r.self_test === true || (r.down || []).includes(SELFTEST)) selfTestRuns++;
+      for (const name of (r.down || [])){
+        if (name === SELFTEST) continue;   // the injected target, named separately below
+        byTarget[name] = (byTarget[name] || 0) + 1;
+      }
+    }
+    const names = Object.keys(byTarget).sort((a,b) => byTarget[b] - byTarget[a]);
+    const span = name => {
+      const ts = runs.filter(r => (r.down || []).includes(name)).map(r => r.t);
+      const f = new Date(ts[0]), l = new Date(ts[ts.length-1]);
+      const d = {timeZone:'Asia/Kolkata', day:'2-digit', month:'short'};
+      return f.toLocaleDateString('en-IN', d) + ' to ' + l.toLocaleDateString('en-IN', d);
+    };
+    const live = new Set((status.targets || []).map(t => t.name));
+    const sum = el('div','sub');
+    sum.id = 'downsum';
+    sum.textContent = red === 0
+      ? 'No target has failed in these ' + runs.length + ' checks.'
+      : red + ' of ' + runs.length + ' checks had a target down. '
+        + names.map(n => n + ' ' + byTarget[n] + ' (' + span(n) + ')' + (live.has(n) ? '' : ', since retired')).join(' · ')
+        + (selfTestRuns ? '. Plus ' + selfTestRuns + ' self-test run (a dead target injected on purpose).' : '')
+        + ' A red mark is that target failing its own check, not the monitor failing.';
+    wrap.appendChild(sum);
     grid.appendChild(wrap);
   }
 

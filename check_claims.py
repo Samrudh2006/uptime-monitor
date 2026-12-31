@@ -62,6 +62,23 @@ def main() -> int:
     if "cadenceFrom(" not in page:
         problems.append("index.html does not compute the cadence from history.json")
 
+    # A colour with no legend is not a measurement: the strip has to say what
+    # green, red and grey mean, and it has to name the target behind each red
+    # mark rather than leaving a stranger to guess whether the site or the
+    # monitor failed.
+    for need, why in (("legend", "the history strip has no legend"),
+                      ("downsum", "the history strip does not name what the red marks were")):
+        if not re.search(r"""id\s*=\s*["']%s["']""" % need, page):
+            problems.append("index.html: " + why)
+    history = json.load(open(os.path.join(ROOT, "history.json"), encoding="utf-8")).get("runs", [])
+    targets = json.load(open(os.path.join(ROOT, "targets.json"), encoding="utf-8")).get("targets", [])
+    live = {t["name"] for t in targets}
+    seen = {n for r in history for n in (r.get("down") or []) if n != "self-test-dead-url"}
+    retired = sorted(seen - live)
+    if retired and "since retired" not in page:
+        problems.append("history names retired targets (%s) and the page does not say so"
+                        % ", ".join(retired))
+
     flat = re.sub(r"\s+", " ", readme)
     m = re.search(r"median gap of ([0-9.]+) hours", flat)
     if not m:
