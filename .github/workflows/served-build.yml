@@ -1,0 +1,33 @@
+name: served build
+
+# Is the page GitHub Pages is serving the page in this checkout?
+#
+# It runs on its own schedule rather than inside the uptime job, because the deploy it asks
+# about is the one a push has just started: a step there races the publish and can make a good
+# deploy look failed. The cadence is loose on purpose - this account's schedules fire hours
+# late (measured, see README), and the question "is the deploy current" does not need minutes.
+#
+# 0 identical / 3 deploy behind or unreadable / 1 a build stamp naming an unknown commit.
+# Exit 3 is not a failure of the site: a deploy takes a moment, and a page that is one push
+# behind is the normal state for a few seconds after a landing.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  served:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The check tells its own cases apart
+        run: python3 check_served_build.py --self-test
+
+      - name: The live page is this checkout's page
+        run: python3 check_served_build.py

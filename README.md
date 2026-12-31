@@ -69,6 +69,18 @@ rate the cron asked for. Nothing about the cadence is written down by hand: the
 page renders it from the same record, and `check_claims.py` compares this file
 and the page against it.
 
+## Proving the page is the current build
+
+`check_served_build.py` fetches the live `index.html`, hashes it and compares it with
+`git show HEAD:index.html`, so "the page I am looking at is this commit" has an answer that
+does not depend on a timestamp. 0 identical, 3 the deploy is behind or the site did not
+answer, 1 a build stamp naming a commit this repository does not have. The page carries no
+stamp today, so the content hash is the comparison that works here; the stamp case is
+implemented anyway and proved by `--self-test`, which runs six cases against bytes rather
+than the network. Run it before quoting or screenshotting the page. It has its own
+workflow (`.github/workflows/served-build.yml`) rather than a step in the uptime job,
+because the deploy it asks about is the one a push has just started.
+
 ## Cost
 
 Nothing here needs a paid tier. Public repo: Actions minutes and Pages are free.
