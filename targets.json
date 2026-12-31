@@ -1,5 +1,5 @@
 {
-  "_comment": "Every URL checked by check.py. Add an entry to monitor something new. expect_status defaults to [200]; expect_contains is a case-insensitive body check that catches a soft 404 (a site that answers 200 with an error page).",
+  "_comment": "Every URL checked by check.py. Add an entry to monitor something new. expect_status defaults to [200]; expect_contains is a case-insensitive body check that catches a soft 404 (a site that answers 200 with an error page). An excluded target is one that is deliberately not checked; it carries since, reason and resume_by, and check_claims.py fails once resume_by has passed and the target is still excluded.",
   "targets": [
     {
       "name": "farm-intellect-web",
@@ -60,6 +60,35 @@
         "BRAHMA"
       ],
       "timeout_seconds": 45
+    },
+    {
+      "name": "omnirevive-web",
+      "group": "OmniRevive",
+      "url": "https://omnirevive-os.onrender.com/",
+      "expect_status": [
+        200
+      ],
+      "expect_contains": [
+        "OmniRevive"
+      ],
+      "timeout_seconds": 45,
+      "note": "restored 31 Dec 2026 at the new Render workspace; the old host razorrevive-os.onrender.com answers 404 and the check was dropped rather than repointed on 27 Dec"
+    }
+  ],
+  "excluded": [
+    {
+      "name": "brahma-api-health",
+      "since": "2026-12-27",
+      "resume_by": "2027-01-01",
+      "reason": "the Render service is suspended, not broken: the free workspace used its 750 instance hours and Render answers 503 with a 'Service Suspended' page. Last check 27 Dec 2026, 503. Re-check it on 1 Jan 2027 when the monthly quota resets.",
+      "evidence": "https://brahma-ai-hmcd.onrender.com/api/health returns 503 'Service Suspended' (checked 31 Dec 2026)"
+    },
+    {
+      "name": "brahma-api-secret-leak-guard",
+      "since": "2026-12-27",
+      "resume_by": "2027-01-01",
+      "reason": "same suspended Render service as brahma-api-health; last check 27 Dec 2026, 503.",
+      "evidence": "https://brahma-ai-hmcd.onrender.com/api/whatsapp/status returns 503 'Service Suspended' (checked 31 Dec 2026)"
     }
   ]
 }

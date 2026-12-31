@@ -89,10 +89,11 @@ function hours(h){ return h >= 2 ? (Math.round(h * 10) / 10) + ' h' : (Math.roun
 function el(tag, cls, text){ const n=document.createElement(tag); if(cls) n.className=cls; if(text!=null) n.textContent=text; return n; }
 
 async function load(){
-  let status, history = {runs:[]};
+  let status, history = {runs:[]}, targetsFile = {targets:[], excluded:[]};
   try {
     const bust = '?t=' + Date.now();
     status = await (await fetch('status.json' + bust, {cache:'no-store'})).json();
+    try { targetsFile = await (await fetch('targets.json' + bust, {cache:'no-store'})).json(); } catch(e){}
     try { history = await (await fetch('history.json' + bust, {cache:'no-store'})).json(); } catch(e){}
   } catch(e) {
     document.getElementById('grid').innerHTML = '<div class="card">Could not load status.json yet. The first check may still be running.</div>';
@@ -189,16 +190,37 @@ async function load(){
       return f.toLocaleDateString('en-IN', d) + ' to ' + l.toLocaleDateString('en-IN', d);
     };
     const live = new Set((status.targets || []).map(t => t.name));
+    const excludedNames = new Set((targetsFile.excluded || []).map(e => e.name));
     const sum = el('div','sub');
     sum.id = 'downsum';
     sum.textContent = red === 0
       ? 'No target has failed in these ' + runs.length + ' checks.'
       : red + ' of ' + runs.length + ' checks had a target down. '
-        + names.map(n => n + ' ' + byTarget[n] + ' (' + span(n) + ')' + (live.has(n) ? '' : ', since retired')).join(' · ')
+        + names.map(n => n + ' ' + byTarget[n] + ' (' + span(n) + ')'
+            + (live.has(n) ? '' : (excludedNames.has(n) ? ', excluded (see below)' : ', no longer a target'))).join(' · ')
         + (selfTestRuns ? '. Plus ' + selfTestRuns + ' self-test run (a dead target injected on purpose).' : '')
         + ' A red mark is that target failing its own check, not the monitor failing.';
     wrap.appendChild(sum);
     grid.appendChild(wrap);
+  }
+
+  // A target that is deliberately not checked says so, with the reason and the
+  // date it is due back. Silence about an unmonitored site is the fault this
+  // section exists to prevent.
+  const excluded = targetsFile.excluded || [];
+  if (excluded.length){
+    const card = el('div','card');
+    card.appendChild(el('div','sub','Not checked (' + excluded.length + ')'));
+    for (const e of excluded){
+      const row = el('div','row');
+      const t = el('div');
+      t.appendChild(el('div','group','excluded since ' + e.since + (e.resume_by ? ', due back ' + e.resume_by : '')));
+      t.appendChild(el('div','name', e.name));
+      row.appendChild(t);
+      card.appendChild(row);
+      card.appendChild(el('div','sub', e.reason || 'no reason recorded'));
+    }
+    grid.appendChild(card);
   }
 
   const rl = document.getElementById('runlink');

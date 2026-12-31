@@ -18,12 +18,23 @@ actually reaches him.
   with `{"ref":"main"}` and a fine-grained token holding Actions: write, every 15
   minutes, is the only route that measures at the advertised rate. Changing the
   cron expression alone will not: the throttle ignores it.
-- **Out until 1 January 2027:** the two Brahma API targets (`brahma-api-health`,
-  `brahma-api-secret-leak-guard`) were removed on 27 December 2026 because that
-  Render service is suspended until 1 January and answered 503 on every run. They go
-  back in when it resumes. Removing them is a decision, not a deletion: a run that is
-  red for a service that was deliberately switched off teaches everyone to ignore
-  the alerts. The `brahma-web` page check stays on.
+- **Not checked, with the reason and the date it is due back:** `brahma-api-health` and
+  `brahma-api-secret-leak-guard` since 27 December 2026. The Render service is
+  **suspended, not broken**: the free workspace used its 750 instance hours and Render
+  answers 503 with a "Service Suspended" page (checked 31 December 2026). Both are due
+  back on 1 January 2027, when the monthly quota resets. They live in the `excluded`
+  list in `targets.json`, not in a deleted commit, and `check_claims.py` fails once a
+  `resume_by` date has passed and the target is still excluded - so the exclusion
+  cannot quietly outlive its reason. The two open alert issues (#15, #16) are about
+  that suspension and should be closed with it.
+- **Two lessons from the first three weeks, both visible in the history strip:** a
+  target pointing at a URL the site has moved away from reports the site as down.
+  `curecoders-web` was red for 59 checks from 12 to 27 December because the check still
+  pointed at `cure-coders.vercel.app`, which answers 404; the site had moved to
+  `curecoders-ai.vercel.app`, which answers 200. The second: `omnirevive-web` was
+  dropped on 27 December instead of repointed, while the site was alive at
+  `omnirevive-os.onrender.com`. It is back as a target as of 31 December. A red mark is
+  a fact about the URL the monitor was given, which is not always a fact about the site.
 - **Status page:** GitHub Pages serves `index.html` from `main` at
   https://samrudh2006.github.io/uptime-monitor/ . It reads `status.json` and
   `history.json`, which the workflow commits after every run.

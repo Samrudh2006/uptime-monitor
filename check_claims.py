@@ -19,6 +19,7 @@ Exit 1 with the reason, 0 with the numbers.
 """
 from __future__ import annotations
 
+import datetime
 import json
 import os
 import re
@@ -75,9 +76,11 @@ def main() -> int:
     live = {t["name"] for t in targets}
     seen = {n for r in history for n in (r.get("down") or []) if n != "self-test-dead-url"}
     retired = sorted(seen - live)
-    if retired and "since retired" not in page:
-        problems.append("history names retired targets (%s) and the page does not say so"
-                        % ", ".join(retired))
+    if retired and "no longer a target" not in page:
+        problems.append("history names targets that are no longer checked (%s) and the page "
+                        "does not say so" % ", ".join(retired))
+    if retired and not re.search(r"""id\s*=\s*["']excluded["']|Not checked""", page):
+        problems.append("the page has no section for targets that are deliberately not checked")
 
     flat = re.sub(r"\s+", " ", readme)
     m = re.search(r"median gap of ([0-9.]+) hours", flat)
@@ -98,6 +101,29 @@ def main() -> int:
             if abs(block.get("median_gap_h", 0) - s["median_gap_h"]) > 0.2:
                 problems.append("status.json says the median gap is %s h; the record gives %.2f h"
                                 % (block.get("median_gap_h"), s["median_gap_h"]))
+
+    # An exclusion is a decision with a date on it. It must carry its reason, it
+    # must not also be a live target, and it must not outlive the date it says it
+    # ends - that is how "we stopped checking a suspended service" turns into a
+    # site nobody watches.
+    spec = json.load(open(os.path.join(ROOT, "targets.json"), encoding="utf-8"))
+    live_names = {t["name"] for t in spec.get("targets", [])}
+    today = datetime.date.today()
+    for e in spec.get("excluded", []):
+        if not e.get("reason"):
+            problems.append("excluded target %r has no reason" % e.get("name"))
+        if not e.get("since"):
+            problems.append("excluded target %r has no date" % e.get("name"))
+        if e.get("name") in live_names:
+            problems.append("%r is both an excluded target and a live one" % e.get("name"))
+        due = e.get("resume_by")
+        if due:
+            try:
+                if datetime.date.fromisoformat(due) < today:
+                    problems.append("excluded target %r was due back on %s and is still excluded"
+                                    % (e.get("name"), due))
+            except ValueError:
+                problems.append("excluded target %r has an unreadable resume_by %r" % (e.get("name"), due))
 
     if problems:
         for p in problems:
