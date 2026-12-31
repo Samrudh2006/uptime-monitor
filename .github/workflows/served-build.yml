@@ -10,8 +10,22 @@ name: served build
 # 0 identical / 3 deploy behind or unreadable / 1 a build stamp naming an unknown commit.
 # Exit 3 is not a failure of the site: a deploy takes a moment, and a page that is one push
 # behind is the normal state for a few seconds after a landing.
+#
+# The schedule alone was not enough here either. This file landed 31 Dec 08:27Z with a
+# `17 */6` cron, so the 12:17Z fire was due by 15:00Z and produced no run: total_count 0 for
+# event=schedule. Measured on this account over the week to 31 Dec 15:00Z, a scheduled
+# workflow that fires at all fires 3.46 to 8.71 hours late, and three of the fleet's twelve
+# scheduled routes fired nothing. So the push is the second route: it is the event that
+# actually happens, and it asks the question at the moment the deploy is being made.
 
 on:
+  push:
+    branches: [main]
+    # The uptime job commits status.json and history.json itself; those pushes cannot change
+    # the page, so they cannot change the answer.
+    paths-ignore:
+      - "status.json"
+      - "history.json"
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
@@ -22,7 +36,7 @@ permissions:
 jobs:
   served:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -30,4 +44,22 @@ jobs:
         run: python3 check_served_build.py --self-test
 
       - name: The live page is this checkout's page
-        run: python3 check_served_build.py
+        run: |
+          # `python3 ... || rc=$?` and not `python3 ...; rc=$?`: this shell runs with -e, so a
+          # bare failing command ends the step before its status can be read, and exit 3 - the
+          # deploy is behind, which is what a push looks like for a minute - would arrive as a
+          # crash with none of the check's words.
+          for attempt in $(seq 1 20); do
+            rc=0
+            python3 check_served_build.py || rc=$?
+            if [ "$rc" -eq 0 ]; then
+              echo "verified on attempt $attempt of 20"
+              exit 0
+            fi
+            echo "attempt $attempt of 20: the served page is not this checkout's page yet; the deploy gets ten minutes"
+            sleep 30
+          done
+          echo "ten minutes gone and the check still says:"
+          rc=0
+          python3 check_served_build.py || rc=$?
+          exit "$rc"

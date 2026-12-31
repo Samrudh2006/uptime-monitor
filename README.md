@@ -79,7 +79,11 @@ stamp today, so the content hash is the comparison that works here; the stamp ca
 implemented anyway and proved by `--self-test`, which runs six cases against bytes rather
 than the network. Run it before quoting or screenshotting the page. It has its own
 workflow (`.github/workflows/served-build.yml`) rather than a step in the uptime job,
-because the deploy it asks about is the one a push has just started.
+because the deploy it asks about is the one a push has just started. That workflow runs on
+the push itself and on a six-hourly cron: the cron alone did not fire, which is this
+account's habit (see the measured cadence above), so the push is the route that actually
+runs and it waits up to ten minutes for the deploy instead of failing it for being in
+flight.
 
 ## Known deviations
 
