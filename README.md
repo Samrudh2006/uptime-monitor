@@ -81,6 +81,20 @@ than the network. Run it before quoting or screenshotting the page. It has its o
 workflow (`.github/workflows/served-build.yml`) rather than a step in the uptime job,
 because the deploy it asks about is the one a push has just started.
 
+## Known deviations
+
+**Commit identity, before 2026-12-31.** 81 commits, from the first commit to `8ad0acc`, carry
+`uptime-bot <uptime-bot@users.noreply.github.com>` as author and committer. That address resolves
+to no GitHub account (`api.github.com/users/uptime-bot` returns 404), so no other person was
+credited and the repository's Contributors list has only ever shown its owner. The workflow that
+wrote those status commits now commits as
+`Venkata Satya Samrudh Dwivedula <samrudhdwivedula12@gmail.com>`, and the subject of an automated
+commit says so in as many words (`status (automated): ... - written by the uptime workflow, not by
+hand`) because the identity no longer distinguishes it.
+
+The old commits are not rewritten. Every one of them is a sha other records may name, and moving
+81 of them to fix a label that credited nobody is churn in exchange for a cosmetic `git log`.
+
 ## Cost
 
 Nothing here needs a paid tier. Public repo: Actions minutes and Pages are free.
