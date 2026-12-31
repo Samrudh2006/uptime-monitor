@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""The page may not claim a cadence the record does not support.
+
+GitHub throttles a `*/15` schedule. Measured over the runs from 11 to 31
+December 2026, the median gap was 5.4 hours - a request of 96 checks a day that
+actually delivered under 4. A page saying "every 15 minutes" would be claiming a
+number nobody measured, and a reader could rely on it.
+
+This guard reads the record and the prose and fails when they disagree:
+
+  1. no literal interval claim ("every 15 minutes", "15-minute", "*/15 checks")
+     in index.html or README.md - the cadence has to come from the record;
+  2. README states the measured median, and it matches history.json;
+  3. the page renders the cadence from data (a `cadence` element that is filled
+     from status.json / history.json), not from a constant;
+  4. status.json's cadence block, when present, matches history.json.
+
+Exit 1 with the reason, 0 with the numbers.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+
+import cadence
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+PAGE = os.path.join(ROOT, "index.html")
+README = os.path.join(ROOT, "README.md")
+STATUS = os.path.join(ROOT, "status.json")
+
+LITERAL_CLAIMS = re.compile(
+    r"(every\s+15\s+min|15[- ]minute\s+check|checks?\s+every\s+15|every\s+fifteen\s+min)",
+    re.I)
+
+
+def main() -> int:
+    problems = []
+    s = cadence.summary()
+    if not s.get("measured"):
+        print("could not measure the cadence: %d run(s) in history.json" % s.get("runs", 0))
+        return 1
+
+    page = open(PAGE, encoding="utf-8").read()
+    readme = open(README, encoding="utf-8").read()
+
+    # A literal interval is allowed only on a line that also says it is the
+    # request rather than the rate. "Asks for every 15 minutes" is honest; "checks
+    # every 15 minutes" is the claim this guard exists to catch.
+    QUALIFIED = re.compile(r"ask|request|throttl|cron|not every|never|would be", re.I)
+    for name, text in (("index.html", page), ("README.md", readme)):
+        for line in text.splitlines():
+            hit = LITERAL_CLAIMS.search(line)
+            if hit and not QUALIFIED.search(line):
+                problems.append("%s claims %r; the measured median gap is %.2f h"
+                                % (name, hit.group(0), s["median_gap_h"]))
+
+    if 'id="cadence"' not in page:
+        problems.append("index.html has no cadence element to fill from the record")
+    if "cadenceFrom(" not in page:
+        problems.append("index.html does not compute the cadence from history.json")
+
+    flat = re.sub(r"\s+", " ", readme)
+    m = re.search(r"median gap of ([0-9.]+) hours", flat)
+    if not m:
+        problems.append("README does not state the measured median gap")
+    else:
+        stated = float(m.group(1))
+        if abs(stated - s["median_gap_h"]) > 0.2:
+            problems.append("README says the median gap is %.2f h; the record gives %.2f h"
+                            % (stated, s["median_gap_h"]))
+
+    if os.path.exists(STATUS):
+        try:
+            block = json.load(open(STATUS, encoding="utf-8")).get("cadence")
+        except ValueError:
+            block = None
+        if block and block.get("measured"):
+            if abs(block.get("median_gap_h", 0) - s["median_gap_h"]) > 0.2:
+                problems.append("status.json says the median gap is %s h; the record gives %.2f h"
+                                % (block.get("median_gap_h"), s["median_gap_h"]))
+
+    if problems:
+        for p in problems:
+            print("FAIL " + p)
+        return 1
+    print("cadence claim matches the record: %s" % cadence.line(s))
+    print("index.html renders it from status.json / history.json; README states the same median")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

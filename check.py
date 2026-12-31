@@ -2,7 +2,13 @@
 """Uptime checks for Samrudh's live projects.
 
 Free stack, no accounts beyond GitHub:
-  * GitHub Actions runs this every 15 minutes on a free public-repo runner.
+  * GitHub Actions is asked for a run every 15 minutes (cron `*/15`), but GitHub
+    throttles high-frequency schedules: measured over 79 runs from 11 to 31
+    December 2026 the median gap was 5.4 hours. The request is not the rate.
+    `cadence.py` measures what actually happened; the page states that, not the
+    cron. See README.
+  * Each run records the event that fired it, so a scheduled gap can be told
+    apart from a push.
   * GitHub Pages serves status.json / history.json to index.html.
   * A failure opens a GitHub issue assigned to the repo owner, which GitHub
     emails. One issue per failing target, reused until it recovers.
@@ -24,6 +30,8 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 TARGETS_FILE = os.path.join(ROOT, "targets.json")
 STATUS_FILE = os.path.join(ROOT, "status.json")
 HISTORY_FILE = os.path.join(ROOT, "history.json")
+
+import cadence  # noqa: E402  - the measured rate, from history.json
 
 OWNER = os.environ.get("MONITOR_OWNER", "Samrudh2006")
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
@@ -214,10 +222,16 @@ def main() -> int:
     runs = history.get("runs", [])
     runs.append({
         "t": status["generated_at"],
+        "event": os.environ.get("GITHUB_EVENT_NAME", ""),
         "overall": overall,
         "down": [e["name"] for e in failing],
     })
     write_json(HISTORY_FILE, {"runs": runs[-HISTORY_KEEP:]})
+    # The rate this monitor actually achieves, measured from the record it just
+    # wrote. The page prints this and check_claims.py compares the prose to it.
+    status["cadence"] = cadence.summary(runs)
+    write_json(STATUS_FILE, status)
+    print(cadence.line(status["cadence"]))
 
     # ---- alerting -------------------------------------------------------
     open_issues = api("GET", "/repos/%s/issues?state=open&labels=%s&per_page=100" % (REPO, ALERT_LABEL)) or []

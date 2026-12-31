@@ -49,7 +49,7 @@
   <header>
     <div>
       <h1>Project status</h1>
-      <div class="sub">Automated check every 15 minutes. A failure opens an issue and emails it.</div>
+      <div class="sub" id="cadence">Cadence not measured yet — the page prints what the run record shows.</div>
     </div>
     <div class="sub" id="updated">loading…</div>
   </header>
@@ -71,6 +71,20 @@
 <script>
 const IST = {timeZone:'Asia/Kolkata', year:'numeric', month:'short', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false};
 function ist(iso){ try { return new Date(iso).toLocaleString('en-IN', IST) + ' IST'; } catch(e){ return iso; } }
+// The cadence this monitor actually achieves, computed from history.json rather
+// than written into the page: GitHub throttles a `*/15` schedule, so the cron is
+// a request and the record is the fact. A hardcoded interval here would be a
+// claim nobody measured.
+function median(xs){ const a = xs.slice().sort((x,y)=>x-y); const m = a.length >> 1;
+  return a.length % 2 ? a[m] : (a[m-1] + a[m]) / 2; }
+function cadenceFrom(runs){
+  const ts = (runs || []).map(r => Date.parse(r.t)).filter(n => !isNaN(n)).sort((a,b)=>a-b);
+  if (ts.length < 3) return null;
+  const gaps = []; for (let i = 1; i < ts.length; i++) gaps.push((ts[i] - ts[i-1]) / 3600000);
+  return { runs: ts.length, gaps: gaps.length, median: median(gaps), worst: Math.max(...gaps),
+           since: new Date(ts[0]) };
+}
+function hours(h){ return h >= 2 ? (Math.round(h * 10) / 10) + ' h' : (Math.round(h * 60) + ' min'); }
 function el(tag, cls, text){ const n=document.createElement(tag); if(cls) n.className=cls; if(text!=null) n.textContent=text; return n; }
 
 async function load(){
@@ -83,6 +97,16 @@ async function load(){
     document.getElementById('grid').innerHTML = '<div class="card">Could not load status.json yet. The first check may still be running.</div>';
     return;
   }
+  const c = status.cadence && status.cadence.measured
+    ? { median: status.cadence.median_gap_h, worst: status.cadence.max_gap_h,
+        gaps: status.cadence.gaps, runs: status.cadence.runs, since: new Date(status.cadence.since) }
+    : cadenceFrom(history.runs);
+  document.getElementById('cadence').textContent = c
+    ? 'Checked about every ' + hours(c.median) + ' (median of ' + c.gaps + ' gaps since '
+      + c.since.toLocaleDateString('en-IN', {timeZone:'Asia/Kolkata', day:'2-digit', month:'short'})
+      + ', worst ' + hours(c.worst) + '). Not a real-time monitor: a failure can go unnoticed for hours.'
+    : 'Cadence not measured yet — fewer than three checks recorded.';
+
   const targets = status.targets || [];
   const down = targets.filter(t => !t.ok);
   const banner = document.getElementById('banner');

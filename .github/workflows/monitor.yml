@@ -2,7 +2,10 @@ name: uptime
 
 on:
   schedule:
-    # every 15 minutes
+    # Asks for every 15 minutes. GitHub throttles this: measured over 79 runs to
+    # 31 Dec 2026 the median gap was 5.4 h, so this is a request, not a rate.
+    # cadence.py measures what actually happened and check_claims.py fails when
+    # the page claims anything else. See README for the external-trigger route.
     - cron: "*/15 * * * *"
   push:
     branches: [main]
@@ -36,7 +39,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SELF_TEST: ${{ inputs.self_test }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: python3 check.py
+
+      - name: The cadence claim matches the record
+        if: always()
+        run: python3 check_claims.py
 
       - name: Publish status
         if: always()
