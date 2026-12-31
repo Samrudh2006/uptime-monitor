@@ -66,10 +66,13 @@
     <span id="runlink"></span>
     <a href="https://github.com/Samrudh2006/uptime-monitor/issues?q=is%3Aissue+label%3Auptime-alert">Open alerts</a>
     <a href="https://github.com/Samrudh2006/uptime-monitor">Source</a>
-    <span>Refreshes every 60s</span>
+    <span id="refreshnote">Page refreshes its display to show new results.</span>
   </footer>
 </main>
 <script>
+// One constant drives both the timer and the sentence about it, so the page
+// cannot claim a refresh rate it does not run at.
+const REFRESH_SECONDS = 60;
 const IST = {timeZone:'Asia/Kolkata', year:'numeric', month:'short', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false};
 function ist(iso){ try { return new Date(iso).toLocaleString('en-IN', IST) + ' IST'; } catch(e){ return iso; } }
 // The cadence this monitor actually achieves, computed from history.json rather
@@ -108,6 +111,13 @@ async function load(){
       + c.since.toLocaleDateString('en-IN', {timeZone:'Asia/Kolkata', day:'2-digit', month:'short'})
       + ', worst ' + hours(c.worst) + '). Not a real-time monitor: a failure can go unnoticed for hours.'
     : 'Cadence not measured yet — fewer than three checks recorded.';
+
+  // What the refresh is for: the display re-reads a result that may be hours old.
+  // A reader who sees the page change under them is told what changed.
+  const note = document.getElementById('refreshnote');
+  if (note) note.textContent = 'This page re-reads its display every ' + REFRESH_SECONDS
+    + ' s to show new results; it does not check the sites. The checks run about every '
+    + (c ? hours(c.median) : 'few hours') + ' - see the note at the top.';
 
   const targets = status.targets || [];
   const down = targets.filter(t => !t.ok);
@@ -189,7 +199,8 @@ async function load(){
       const d = {timeZone:'Asia/Kolkata', day:'2-digit', month:'short'};
       return f.toLocaleDateString('en-IN', d) + ' to ' + l.toLocaleDateString('en-IN', d);
     };
-    const live = new Set((status.targets || []).map(t => t.name));
+    // targets.json is the current definition; status.json is the last run's copy of it.
+    const live = new Set(((targetsFile.targets && targetsFile.targets.length) ? targetsFile.targets : (status.targets || [])).map(t => t.name));
     const excludedNames = new Set((targetsFile.excluded || []).map(e => e.name));
     const sum = el('div','sub');
     sum.id = 'downsum';
@@ -227,7 +238,7 @@ async function load(){
   if (status.run_url){ rl.innerHTML = ''; const a = el('a', null, 'Last run log'); a.href = status.run_url; rl.appendChild(a); }
 }
 load();
-setInterval(load, 60000);
+setInterval(load, REFRESH_SECONDS * 1000);
 </script>
 </body>
 </html>

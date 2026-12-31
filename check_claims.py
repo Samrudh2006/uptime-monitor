@@ -102,6 +102,22 @@ def main() -> int:
                 problems.append("status.json says the median gap is %s h; the record gives %.2f h"
                                 % (block.get("median_gap_h"), s["median_gap_h"]))
 
+    # A refresh rate beside a 5-hour cadence reads as a 60-second monitor unless
+    # the page says what it refreshes. If a refresh interval is stated at all, it
+    # has to say it refreshes the display, and it has to sit beside the measured
+    # check cadence rather than replacing it.
+    states_refresh = (re.search(r"refresh(es)?\s+every", page, re.I)
+                      or re.search(r"""id\s*=\s*["']refreshnote["']""", page)
+                      or re.search(r"re-reads its display", page, re.I))
+    if states_refresh:
+        if not re.search(r"""id\s*=\s*["']refreshnote["']""", page):
+            problems.append("index.html states a refresh interval with no note saying what it refreshes")
+        if "does not check the sites" not in page:
+            problems.append("index.html states a refresh interval and does not say the refresh is not a check")
+        if not re.search(r"setInterval\(\s*load\s*,\s*REFRESH_SECONDS\s*\*\s*1000\s*\)", page):
+            problems.append("index.html's timer does not run off REFRESH_SECONDS, so the sentence "
+                            "about the rate can drift from the rate")
+
     # An exclusion is a decision with a date on it. It must carry its reason, it
     # must not also be a live target, and it must not outlive the date it says it
     # ends - that is how "we stopped checking a suspended service" turns into a
