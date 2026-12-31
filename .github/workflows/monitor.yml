@@ -49,12 +49,17 @@ jobs:
       - name: Publish status
         if: always()
         run: |
-          git config user.name "uptime-bot"
-          git config user.email "uptime-bot@users.noreply.github.com"
+          # The repository carries one person's name, so an automated commit carries it too.
+          # `uptime-bot@users.noreply.github.com` resolved to no GitHub account (checked with the
+          # API on 2026-12-31: 404), so nothing was misattributed, but a name that is not his on
+          # his own repository is still a name a reader has to be told to ignore. The subject is
+          # what marks a commit as written by this workflow rather than by hand.
+          git config user.name "Venkata Satya Samrudh Dwivedula"
+          git config user.email "samrudhdwivedula12@gmail.com"
           git add status.json history.json
           if git diff --cached --quiet; then
             echo "no change to status files"
           else
-            git commit -m "status: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            git commit -m "status (automated): $(date -u +%Y-%m-%dT%H:%M:%SZ) - written by the uptime workflow, not by hand"
             git push
           fi
