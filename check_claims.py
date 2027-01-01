@@ -135,7 +135,10 @@ def main() -> int:
         due = e.get("resume_by")
         if due:
             try:
-                if datetime.date.fromisoformat(due) < today:
+                # Fail on the resume date itself, not the day after: a target due
+                # back today is meant to be checked today, and a build that waits a
+                # day has already missed a day of monitoring.
+                if datetime.date.fromisoformat(due) <= today:
                     problems.append("excluded target %r was due back on %s and is still excluded"
                                     % (e.get("name"), due))
             except ValueError:
