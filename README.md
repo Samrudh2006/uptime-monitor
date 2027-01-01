@@ -60,6 +60,26 @@ Add an object to `targets.json`:
 
 Optional: `expect_absent` (fails if the body contains it), `timeout_seconds`.
 
+## A slow response from the Brahma API is a cold start
+
+`brahma-ai-hmcd.onrender.com` is a free Render instance: it spins the process down
+when idle and starts it on the next request. Measured 1 January 2027, after the
+quota reset:
+
+| time (UTC) | `/api/health` | uptime reported |
+|---|---|---|
+| 05:21:35 | 200 | 27.1 s |
+| 06:41:40 | 200, 12.3 s response | 9.9 s |
+| 06:42:49 | 200 | 78.2 s |
+| 06:43:04 | 200 | 93.4 s (15.2 s later, 15.2 s more uptime) |
+
+The uptime reading is what separates "up since the reset" from "started ten
+seconds ago": 9.9 s at 06:41 means the process began just before that request.
+So a check that lands after a quiet period pays about twelve seconds and reads
+as slow, not down - `timeout_seconds` is 60 on both targets for that reason, and
+a 12-second response in the history is not something to go looking for a fault
+in.
+
 ## How the cadence is measured
 
 `history.json` records every run with its timestamp and the event that fired it

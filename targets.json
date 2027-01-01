@@ -85,7 +85,7 @@
         "\"status\":\"ok\""
       ],
       "timeout_seconds": 60,
-      "note": "restored 1 Jan 2027 when the Render free-tier quota reset; suspended 27 Dec 2026 to 1 Jan 2027"
+      "note": "restored 1 Jan 2027 when the Render free-tier quota reset. This is a free instance: it spins down when idle and the first request after a quiet period pays a cold start (12.3 s measured 1 Jan 2027), so a slow response here is a wake-up, not a fault. timeout_seconds is 60 for that reason."
     },
     {
       "name": "brahma-api-secret-leak-guard",
@@ -101,7 +101,7 @@
         "\"verifyToken\":"
       ],
       "timeout_seconds": 60,
-      "note": "restored 1 Jan 2027 when the Render free-tier quota reset; suspended 27 Dec 2026 to 1 Jan 2027"
+      "note": "restored 1 Jan 2027 when the Render free-tier quota reset. This is a free instance: it spins down when idle and the first request after a quiet period pays a cold start (12.3 s measured 1 Jan 2027), so a slow response here is a wake-up, not a fault. timeout_seconds is 60 for that reason."
     }
   ],
   "excluded": []
