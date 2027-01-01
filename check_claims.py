@@ -37,6 +37,42 @@ LITERAL_CLAIMS = re.compile(
     re.I)
 
 
+MONTHS = {name: number for number, name in enumerate(
+    ["january", "february", "march", "april", "may", "june", "july", "august",
+     "september", "october", "november", "december"], start=1)}
+
+
+def window(runs: list, prose: str):
+    """The summary over the window a sentence names, or None when it names none.
+
+    "from 11 to 31 December 2026" is a date range a reader can check; the numbers beside it are
+    about that range. Nothing here guesses: a sentence with no range gets the all-time summary,
+    which is what it was always compared with.
+    """
+    found = re.search(r"from (\d{1,2}) (?:to (\d{1,2}) )?(\w+) (\d{4})", prose, re.I)
+    if not found:
+        return None
+    first, last, month, year = found.groups()
+    month_number = MONTHS.get(month.lower())
+    if not month_number:
+        return None
+    try:
+        start = datetime.date(int(year), month_number, int(first))
+        end = datetime.date(int(year), month_number, int(last or first))
+    except ValueError:
+        return None
+    kept = []
+    for run in runs:
+        stamp = run.get("t")
+        if not stamp:
+            continue
+        when = datetime.datetime.fromisoformat(stamp).date()
+        if start <= when <= end:
+            kept.append(run)
+    summary = cadence.summary(kept)
+    return summary if summary.get("measured") else None
+
+
 def main() -> int:
     problems = []
     s = cadence.summary()
@@ -88,9 +124,20 @@ def main() -> int:
         problems.append("README does not state the measured median gap")
     else:
         stated = float(m.group(1))
-        if abs(stated - s["median_gap_h"]) > 0.2:
-            problems.append("README says the median gap is %.2f h; the record gives %.2f h"
-                            % (stated, s["median_gap_h"]))
+        # A claim that names its window is checked over that window. The README says "measured
+        # over the N runs from 11 to 31 December 2026", and the record keeps growing; comparing
+        # that sentence with the all-time median fails the run the moment a new check lands, which
+        # is a guard measuring a different thing from the sentence it is checking.
+        windowed = window(history, flat)
+        count = re.search(r"over the (\d+) runs from", flat)
+        if windowed and count and int(count.group(1)) != windowed["runs"]:
+            problems.append("README says the window holds %s runs; the record has %d"
+                            % (count.group(1), windowed["runs"]))
+        expected = windowed or s
+        label = "over the window the README names" if windowed else "over the whole record"
+        if abs(stated - expected["median_gap_h"]) > 0.2:
+            problems.append("README says the median gap is %.2f h; the record gives %.2f h %s"
+                            % (stated, expected["median_gap_h"], label))
 
     if os.path.exists(STATUS):
         try:

@@ -5,8 +5,8 @@ actually reaches him.
 
 - **Checks:** GitHub Actions is *asked* for a run every 15 minutes (`*/15` in
   `.github/workflows/monitor.yml`), and GitHub throttles high-frequency schedules
-  hard. Measured over the 79 runs from 11 to 31 December 2026: **median gap of 5.42
-  hours**, mean 6.16 h, worst 20.1 h, 3.94 runs a day against the 96 requested.
+  hard. Measured over the 89 runs from 11 to 31 December 2026: **median gap of 5.29
+  hours**, mean 5.64 h, worst 20.1 h, 4.31 runs a day against the 96 requested.
   That is about four checks a day, not every fifteen minutes. **This is not a
   real-time monitor** - a site can be down for hours before a check sees it.
   `python3 cadence.py` prints the current numbers from `history.json`;
