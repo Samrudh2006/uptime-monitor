@@ -639,6 +639,13 @@
       "self_test": false,
       "overall": "operational",
       "down": []
+    },
+    {
+      "t": "2027-01-01T15:56:27+00:00",
+      "event": "schedule",
+      "self_test": false,
+      "overall": "operational",
+      "down": []
     }
   ]
 }
