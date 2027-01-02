@@ -1,11 +1,6 @@
 {
   "runs": [
     {
-      "t": "2026-12-11T02:58:55+00:00",
-      "overall": "operational",
-      "down": []
-    },
-    {
       "t": "2026-12-11T03:00:39+00:00",
       "overall": "degraded",
       "down": [
@@ -649,6 +644,13 @@
     },
     {
       "t": "2027-01-01T21:53:59+00:00",
+      "event": "schedule",
+      "self_test": false,
+      "overall": "operational",
+      "down": []
+    },
+    {
+      "t": "2027-01-02T02:19:09+00:00",
       "event": "schedule",
       "self_test": false,
       "overall": "operational",
